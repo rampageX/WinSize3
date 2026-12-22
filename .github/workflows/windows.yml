@@ -1,10 +1,12 @@
-name: Windows test build
+name: Windows build
 on:
   push:
     branches: ['test/tray-scheduled-task']
   workflow_dispatch:
+  release:
+    types: [published]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-2022
@@ -53,3 +55,14 @@ jobs:
           name: WinSize3-test-win-x64
           path: out/WinSize3.exe
           if-no-files-found: error
+      - name: Attach release archive
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          Compress-Archive -Path out/WinSize3.exe -DestinationPath WinSize3-win-x64.zip
+          gh release upload $env:RELEASE_TAG WinSize3-win-x64.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
