@@ -5,6 +5,7 @@
 #include "stdafx.h"
 #include "WinSize3.h"
 #include "WinSize3Dlg.h"
+#include "ScheduledTask.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -52,6 +53,7 @@ bool CheckAppIsAlreadyRunning()
 
 BOOL CWinSize3App::InitInstance()
 {
+  StartupTask::HandleCommandLine();
   if (CheckAppIsAlreadyRunning())
     return FALSE;
 
@@ -119,4 +121,5 @@ BOOL CWinSize3App::InitInstance()
 	//  application, rather than start the application's message pump.
 	return FALSE;
 }
+
 

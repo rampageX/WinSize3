@@ -104,6 +104,7 @@ BOOL CWinSize3Dlg::OnInitDialog()
 	// TODO: Add extra initialization here
   HICON hIcon = ::LoadIcon(AfxGetResourceHandle(), MAKEINTRESOURCE(IDR_MAINFRAME));  // Icon to use
   m_TrayIcon.Create(this, WM_ICON_NOTIFY, "WinSize3", hIcon, IDR_MENU1);
+  SetTimer(2, 2000, NULL);
 
   if (!RegisterHotKey(m_hWnd, 0, MOD_CONTROL | MOD_ALT, 0x5A)) // Z
   {
@@ -132,6 +133,7 @@ BOOL CWinSize3Dlg::OnInitDialog()
 //------------------------------------------------------------------------------------------
 void CWinSize3Dlg::CustomizeMenu()
 {
+  if (!m_TrayIcon.pMenu) return;
   while (m_TrayIcon.pMenu->GetMenuItemCount() > 2)
     m_TrayIcon.pMenu->RemoveMenu(1, MF_BYPOSITION);
 
@@ -152,6 +154,7 @@ void CWinSize3Dlg::CustomizeMenu()
 //------------------------------------------------------------------------------------------
 void CWinSize3Dlg::CheckMenu()
 {
+  if (!m_TrayIcon.pMenu) return;
   if (iCurTab == 0)  m_TrayIcon.pMenu->CheckMenuItem(ID_STANDARD, MF_CHECKED | MF_BYCOMMAND);
   else               m_TrayIcon.pMenu->CheckMenuItem(ID_STANDARD, MF_UNCHECKED | MF_BYCOMMAND);
 
@@ -304,7 +307,7 @@ void CWinSize3Dlg::LoadData()
     for (CXMLNodeIterator w(node); w; w.NextChild())
     {
       item.mask = TCIF_TEXT | TCIF_PARAM;
-      item.pszText = w->Data;
+      item.pszText = const_cast<LPSTR>(w->Data.GetString());
       item.lParam = atoi(w->Property("id"));
       tabTabs.InsertItem(i++, &item);
     }
@@ -442,7 +445,8 @@ void CWinSize3Dlg::SaveData()
     w->AddChild("executeable", data->csExecuteable);
   }
 
-  xml.Save(commonDocs__ + "\\WinSize3\\Config.xml");
+  if (!xml.Save(commonDocs__ + "\\WinSize3\\Config.xml"))
+    AfxMessageBox("Configuration not saved. The original file has been preserved.", MB_ICONERROR);
 }
 
 //------------------------------------------------------------------------------------------
@@ -494,9 +498,15 @@ void Key(BYTE key, int press_release = 3)
 }
 
 //------------------------------------------------------------------------------------------
+struct PositionRequest {
+  HWND hwnd;
+  int left, top, width, height, delay;
+  bool activate;
+};
+
 UINT AFX_CDECL windowPositionThread(LPVOID pParam)
 {
-  WINDOWDATA* data = (WINDOWDATA*)pParam;
+  std::unique_ptr<PositionRequest> data(static_cast<PositionRequest*>(pParam));
 
   ::ShowWindow(data->hwnd, SW_SHOWNOACTIVATE);
 
@@ -607,7 +617,9 @@ void CWinSize3Dlg::CheckWindow(HWND hwnd)
   if (!data->Thread.WasStarted())
   {
     data->hwnd = hwnd;
-    data->Thread.Begin(&windowPositionThread, data);
+    auto* request = new PositionRequest{hwnd, data->left, data->top,
+      data->width, data->height, data->delay, data->activate};
+    if (!data->Thread.Begin(&windowPositionThread, request)) delete request;
     return;
   }
 
@@ -696,6 +708,7 @@ void CWinSize3Dlg::CheckWindow(HWND hwnd)
 //------------------------------------------------------------------------------------------
 void CWinSize3Dlg::OnTimer(UINT_PTR nIDEvent)
 {
+  if (nIDEvent == 2) { m_TrayIcon.Ensure(); return; }
   RECT rect;
 
   if (bFirstShow)
@@ -1138,6 +1151,8 @@ void CWinSize3Dlg::OnNMRClickTab1(NMHDR *pNMHDR, LRESULT *pResult)
 //------------------------------------------------------------------------------------------
 LRESULT CWinSize3Dlg::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
 {
+  if (m_TrayIcon.TaskbarMessage(message)) return 0;
+  if (message == WM_DESTROY) { KillTimer(2); m_TrayIcon.Remove(); }
   if (message == WM_COMMAND && wParam >= 7000 && wParam <= 7100)
   {
     tabTabs.SetCurSel(wParam-7000);
@@ -1255,3 +1270,4 @@ void CWinSize3Dlg::OnChangeEddelay()
 {
   btnApply.EnableWindow(true);
 }
+

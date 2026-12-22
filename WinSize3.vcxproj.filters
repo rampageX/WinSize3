@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Source Files">
@@ -30,22 +30,22 @@
     <ClInclude Include="targetver.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Resource.h">
+    <ClInclude Include="resource.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\SystemTray.h">
+    <ClInclude Include="SystemTray.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\XML.h">
+    <ClInclude Include="ScheduledTask.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="third_party\rapidxml\rapidxml.hpp"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="XML.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\mfcHK.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
+
     <ClInclude Include="dlgName.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\ThreadControl.h">
+    <ClInclude Include="ThreadControl.h">
       <Filter>Lib</Filter>
     </ClInclude>
   </ItemGroup>
@@ -59,21 +59,13 @@
     <ClCompile Include="stdafx.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\SystemTray.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\XML.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\mfcHK.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
+
+
+
     <ClCompile Include="dlgName.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\ThreadControl.cpp">
-      <Filter>Lib</Filter>
-    </ClCompile>
+
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="WinSize3.rc">

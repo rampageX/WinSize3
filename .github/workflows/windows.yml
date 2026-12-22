@@ -1,0 +1,55 @@
+name: Windows test build
+on:
+  push:
+    branches: ['test/tray-scheduled-task']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build x64 (static MFC)
+        shell: pwsh
+        run: |
+          msbuild WinSize3.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:OutDir="$env:GITHUB_WORKSPACE\out\\" /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path out/WinSize3.exe)) { throw 'Missing executable' }
+      - name: Task Scheduler smoke test
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path out/WinSize3.exe
+          function Invoke-TaskCommand($arg, $expected) {
+            $p = Start-Process -FilePath $exe -ArgumentList $arg -Wait -PassThru -RedirectStandardOutput stdout.txt -RedirectStandardError stderr.txt
+            Get-Content stdout.txt,stderr.txt
+            if ($p.ExitCode -ne $expected) { throw "$arg returned $($p.ExitCode), expected $expected" }
+          }
+          $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $name = "WinSize3-$sid"
+          try {
+            Invoke-TaskCommand '--remove-task' 0
+            Invoke-TaskCommand '--task-status' 2
+            Invoke-TaskCommand '--install-task' 0
+            Invoke-TaskCommand '--task-status' 0
+            Invoke-TaskCommand '--install-task' 0
+            $task = Get-ScheduledTask -TaskName $name -TaskPath '\'
+            [xml]$xml = Export-ScheduledTask -TaskName $name -TaskPath '\'
+            if ($task.Actions.Execute -ne $exe.Path) { throw 'Incorrect action path' }
+            if ($xml.Task.Triggers.LogonTrigger.Delay -ne 'PT10S') { throw 'Incorrect logon delay' }
+            if ($xml.Task.Principals.Principal.LogonType -ne 'InteractiveToken') { throw 'Incorrect logon type' }
+            if ($xml.Task.Principals.Principal.RunLevel -ne 'HighestAvailable') { throw 'Incorrect run level' }
+            if ($xml.Task.Settings.ExecutionTimeLimit -ne 'PT0S') { throw 'Incorrect time limit' }
+            if ($xml.Task.Settings.MultipleInstancesPolicy -ne 'IgnoreNew') { throw 'Incorrect multiple instance policy' }
+            Invoke-TaskCommand '--remove-task' 0
+            Invoke-TaskCommand '--task-status' 2
+          } finally {
+            Unregister-ScheduledTask -TaskName $name -TaskPath '\' -Confirm:$false -ErrorAction SilentlyContinue
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WinSize3-test-win-x64
+          path: out/WinSize3.exe
+          if-no-files-found: error

@@ -6,12 +6,13 @@
 
 #include "dlgName.h"
 #include "ThreadControl.h"
+#include <afxdialogex.h>
 
 class CWinSize3Dlg;
 
 typedef struct
 {
-  int left, top, width, height;
+  int left = 0, top = 0, width = 0, height = 0;
   CString csClass, csAutotype;
   CString csExecuteable;
   bool bUseClass;
@@ -19,7 +20,7 @@ typedef struct
   int cmp_mode;
   bool keep, activate, keepDisplayOn, close;
 
-  HWND hwnd;
+  HWND hwnd = nullptr;
   CThreadControl Thread;
 } WINDOWDATA;
 
@@ -125,3 +126,4 @@ public:
   CEdit edDelay;
   afx_msg void OnChangeEddelay();
 };
+
